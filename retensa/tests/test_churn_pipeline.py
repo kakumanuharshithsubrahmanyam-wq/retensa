@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.models.train_churn import calculate_metrics, load_and_prepare_data
+from src.models.churn_utils import calculate_metrics, load_and_prepare_data
 
 
 def test_load_and_prepare_data_cleans_total_charges(tmp_path):
