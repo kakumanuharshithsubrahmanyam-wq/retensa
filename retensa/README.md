@@ -1,61 +1,52 @@
 # RETENSA
 
-## Overview
+## Customer churn modeling experiment
 
-RETENSA is an AI-powered customer churn prediction and retention platform. It helps teams identify customers at risk of leaving, understand why they are at risk, and take targeted retention actions.
+RETENSA is being developed as a customer-retention analytics platform. The first reproducible ML milestone is a churn-classification experiment comparing a Logistic Regression baseline with XGBoost, with SHAP-based model explanations.
 
-## Product Flow
+### Implemented experiment
 
-Predict → Explain → Find Root Cause → Simulate → Recommend → Act
+- Downloads the public IBM Telco Customer Churn sample dataset on demand and validates its expected CSV schema.
+- Cleans blank `TotalCharges` values, removes the customer identifier, and validates the binary churn target.
+- Uses a stratified 80/20 train/test split with a fixed random seed.
+- Fits preprocessing on the training split only: median imputation and scaling for numeric columns, most-frequent imputation and one-hot encoding for categorical columns.
+- Compares class-weighted Logistic Regression with XGBoost.
+- Reports ROC-AUC, F1, precision, recall and accuracy on the same held-out test split.
+- Generates ROC curves, a confusion matrix, a classification report, a SHAP summary plot and a serialized XGBoost pipeline.
 
-## Planned Features
+### Dataset
 
-### Core Requirements
+The experiment uses IBM's public [Telco Customer Churn sample](https://github.com/IBM/telco-customer-churn-on-icp4d), commonly distributed with 7,043 customer records. The raw CSV is downloaded into `data/raw/` and is intentionally excluded from Git.
 
-- Customer Data Processing
-- Churn Classification
-- Churn Probability Prediction
-- Customer Risk Segmentation
-- Feature Importance Analysis
-- Retention Recommendations
+**Limitations:** This is an educational sample dataset, not live customer data. Its cross-sectional labels do not support temporal backtesting or causal claims about retention actions. A random holdout score should not be described as production performance.
 
-### Differentiating Features
+### Run locally
 
-- Explainable AI (SHAP-based)
-- AI Root-Cause Analysis
-- Customer Risk Profile
-- What-If Churn Simulator
-- Retention Action Center
-- AI Retention Campaign Generator
-- Customer Segmentation
-- Retention Opportunity Score
-- Intervention Simulation
+From this directory:
 
-### AI / Interaction
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python src/models/train_churn.py
+pytest -q
+```
 
-- AI Business Assistant
-- Natural-Language Customer Risk Queries
-- Personalized Customer-Specific Action Plans
+Or open `notebooks/retensa_churn_model.ipynb` and run all cells.
 
-## Technology Stack
+### Outputs
 
-- Python
-- Machine Learning
-- XGBoost
-- SHAP
-- FastAPI
-- React
-- LLM integration
+Generated artifacts are written locally and are not committed by default:
 
-## Project Structure
+- `reports/retensa_churn/metrics.json`
+- `reports/retensa_churn/classification_report.txt`
+- `reports/retensa_churn/confusion_matrix.csv`
+- `reports/retensa_churn/roc_curves.png`
+- `reports/retensa_churn/shap_summary.png`
+- `models/trained/retensa_xgboost_pipeline.joblib`
 
-- `data/` — Raw and processed customer datasets used for training and evaluation.
-- `src/` — Core application modules (data, models, explainability, risk, recommendations, simulator, and utilities).
-- `api/` — Backend API layer for serving predictions and product workflows.
-- `frontend/` — User-facing interface for dashboards, simulators, and action tools.
-- `models/` — Saved trained model artifacts.
-- `tests/` — Automated tests for the platform.
+Only update the resume with metrics from a successful run and preserve the corresponding dataset, split and configuration details for reproducibility.
 
-## Team Development
+## Technology
 
-This is a collaborative GitHub project. 
+Python, pandas, scikit-learn, XGBoost, SHAP, matplotlib and Jupyter.
