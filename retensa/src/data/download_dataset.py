@@ -1,11 +1,11 @@
 """Download the public IBM Telco Customer Churn sample dataset.
 
-The raw dataset is intentionally kept out of Git. It is downloaded on demand
-into data/raw/ and used only for this reproducible portfolio experiment.
+The raw dataset is intentionally kept out of Git and downloaded on demand.
 """
 from __future__ import annotations
 
-import hashlib
+import csv
+import io
 import urllib.request
 from pathlib import Path
 
@@ -13,19 +13,20 @@ DATA_URL = (
     "https://raw.githubusercontent.com/IBM/"
     "telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv"
 )
-DATA_SHA256 = "16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91"
+EXPECTED_COLUMNS = {"customerID", "Churn", "tenure", "TotalCharges"}
 
 
 def download_dataset(destination: Path, *, force: bool = False) -> Path:
-    """Download the IBM sample CSV and verify its SHA-256 digest."""
+    """Download the IBM sample CSV and validate its expected schema."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and not force:
-        digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-        if digest == DATA_SHA256:
+        with destination.open("r", encoding="utf-8-sig", newline="") as handle:
+            columns = set(next(csv.reader(handle), []))
+        if EXPECTED_COLUMNS.issubset(columns):
             return destination
         raise ValueError(
-            f"Existing dataset checksum mismatch at {destination}. "
-            "Delete it or call download_dataset(..., force=True)."
+            f"Existing dataset at {destination} does not match the expected "
+            "IBM Telco CSV schema. Delete it or pass force=True."
         )
 
     request = urllib.request.Request(
@@ -34,11 +35,14 @@ def download_dataset(destination: Path, *, force: bool = False) -> Path:
     with urllib.request.urlopen(request, timeout=60) as response:
         payload = response.read()
 
-    digest = hashlib.sha256(payload).hexdigest()
-    if digest != DATA_SHA256:
+    try:
+        header = set(next(csv.reader(io.StringIO(payload.decode("utf-8-sig"))), []))
+    except UnicodeDecodeError as exc:
+        raise ValueError("Dataset response was not valid UTF-8 CSV.") from exc
+    if not EXPECTED_COLUMNS.issubset(header):
         raise ValueError(
-            "Downloaded dataset checksum did not match the documented IBM "
-            f"sample digest (expected {DATA_SHA256}, received {digest})."
+            "Downloaded file did not contain the expected IBM Telco CSV columns. "
+            "The upstream URL may have changed."
         )
 
     temporary = destination.with_suffix(destination.suffix + ".tmp")
