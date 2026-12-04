@@ -219,6 +219,8 @@ def main() -> dict[str, Any]:
     feature_names = preprocessor.get_feature_names_out()
     explain_rows = min(200, X_test_transformed.shape[0])
     explain_data = X_test_transformed[:explain_rows]
+    if hasattr(explain_data, "toarray"):
+        explain_data = explain_data.toarray()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         explainer = shap.TreeExplainer(xgb)
